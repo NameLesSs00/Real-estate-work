@@ -7,13 +7,14 @@ import { updatePassword, addAdmin, AddAdminPayload, UpdatePasswordPayload } from
 import { getAdmins, updateAdmin, PaginatedAdmins, UpdateAdminPayload } from '@/lib/api/admins';
 import { getKeyValues, createKeyValue, updateKeyValue, KeyValue } from '@/lib/api/keyValues';
 import { Link2 } from 'lucide-react';
+import { useToast } from '@/lib/contexts/ToastContext';
 
 type Tab = 'profile' | 'security' | 'admins' | 'social';
 
 export default function SettingsPage() {
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<Tab>('profile');
   const [loading, setLoading] = useState(false);
-  const [notification, setNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null);
 
   // Profile State
   const [profileData, setProfileData] = useState<UpdateAdminPayload>({
@@ -48,12 +49,6 @@ export default function SettingsPage() {
   );
   const [socialLoading, setSocialLoading] = useState(false);
 
-
-  const showNotification = useCallback((type: 'success' | 'error', message: string) => {
-    setNotification({ type, message });
-    setTimeout(() => setNotification(null), 5000);
-  }, []);
-
   const fetchAdmins = useCallback(async (page: number) => {
     setLoading(true);
     try {
@@ -87,11 +82,11 @@ export default function SettingsPage() {
         }));
       }
     } catch (err: unknown) {
-      showNotification('error', err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
-  }, [showNotification]);
+  }, [toast]);
 
   // Fetch social links
   const fetchSocialLinks = useCallback(async () => {
@@ -107,12 +102,12 @@ export default function SettingsPage() {
       });
       setSocialLinks(updated);
     } catch {
-      showNotification('error', 'Failed to load social links.');
+      toast.error('Failed to load social links.');
     } finally {
       setSocialLoading(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showNotification]);
+  }, [toast]);
 
   const handleSaveSocial = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,10 +121,10 @@ export default function SettingsPage() {
           await createKeyValue({ key, value: entry.value });
         }
       }
-      showNotification('success', 'Social links updated successfully.');
+      toast.success('Social links updated successfully.');
       fetchSocialLinks();
     } catch (err: unknown) {
-      showNotification('error', err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setSocialLoading(false);
     }
@@ -147,12 +142,12 @@ export default function SettingsPage() {
     setLoading(true);
     try {
       await updateAdmin(profileData);
-      showNotification('success', 'Profile updated successfully.');
+      toast.success('Profile updated successfully.');
       // Update local storage to reflect changes
       localStorage.setItem('adminEmail', profileData.email);
       localStorage.setItem('adminName', profileData.userName);
     } catch (err: unknown) {
-      showNotification('error', err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -161,16 +156,16 @@ export default function SettingsPage() {
   const handlePasswordUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (passwordData.newPassword !== passwordData.confirmPassword) {
-      showNotification('error', 'New passwords do not match.');
+      toast.error('New passwords do not match.');
       return;
     }
     setLoading(true);
     try {
       await updatePassword(passwordData);
-      showNotification('success', 'Password updated successfully.');
+      toast.success('Password updated successfully.');
       setPasswordData({ oldPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err: unknown) {
-      showNotification('error', err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -181,12 +176,12 @@ export default function SettingsPage() {
     setLoading(true);
     try {
       await addAdmin(newAdmin);
-      showNotification('success', 'New administrator added successfully.');
+      toast.success('New administrator added successfully.');
       setNewAdmin({ firstName: '', lastName: '', email: '', password: '' });
       setShowAddAdmin(false);
       fetchAdmins(1);
     } catch (err: unknown) {
-      showNotification('error', err instanceof Error ? err.message : String(err));
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
@@ -202,25 +197,6 @@ export default function SettingsPage() {
           <h1 className="text-[32px] font-bold text-brand-primary font-radley mb-2">Settings</h1>
           <p className="text-brand-muted font-poppins">Manage your profile, security, and team members.</p>
         </div>
-
-        {/* Notification Box */}
-        <AnimatePresence>
-          {notification && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className={`mb-6 p-4 rounded-xl flex items-center gap-3 shadow-sm border ${
-                notification.type === 'success'
-                  ? 'bg-green-50 border-green-100 text-green-700'
-                  : 'bg-red-50 border-red-100 text-red-700'
-              }`}
-            >
-              {notification.type === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
-              <span className="font-medium text-[15px]">{notification.message}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Tabs */}
         <div className="flex gap-2 mb-8 bg-brand-secondary-soft p-1.5 rounded-2xl w-fit">

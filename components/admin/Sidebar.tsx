@@ -16,7 +16,7 @@ const menuItems: { name: string; path: string; icon?: string; lucideIcon?: strin
   { name: 'Project Types', path: '/admin/project-types', icon: '/admin/sidebar/buildings-2.png' },
   { name: 'Developers', path: '/admin/developers', icon: '/admin/sidebar/profile-2user.png' },
   { name: 'Units Requests', path: '/admin/requests', icon: '/admin/sidebar/receipt-search.png' },
-  { name: 'Property Leads', path: '/admin/leads', icon: '/admin/sidebar/receipt-search.png' },
+  // { name: 'Property Leads', path: '/admin/leads', icon: '/admin/sidebar/receipt-search.png' },
   { name: 'Contacts', path: '/admin/contacts', icon: '/admin/sidebar/profile-2user.png' },
   { name: 'Locations', path: '/admin/locations', icon: '/admin/sidebar/location.png' },
   { name: 'Facilities', path: '/admin/facilities', icon: '/admin/sidebar/location.png' },

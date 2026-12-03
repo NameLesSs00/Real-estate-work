@@ -14,7 +14,7 @@ import {
   UpdateLocationPayload,
 } from '@/lib/api/locations';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';
-import Toast from '@/components/admin/Toast';
+import { useToast } from '@/lib/contexts/ToastContext';
 
 type LanguageKey = 'en' | 'de' | 'it';
 
@@ -59,6 +59,7 @@ const sortLocationsByDisplayOrder = (items: Location[]) => [...items].sort((a, b
 ));
 
 export default function LocationsPage() {
+  const toast = useToast();
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -66,11 +67,6 @@ export default function LocationsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [featureFilter, setFeatureFilter] = useState<'all' | 'featured'>('all');
-  const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string; isVisible: boolean }>({
-    type: 'success',
-    message: '',
-    isVisible: false,
-  });
 
   const [showModal, setShowModal] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
