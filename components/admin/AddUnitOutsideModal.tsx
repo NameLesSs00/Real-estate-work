@@ -6,6 +6,7 @@ import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { useLanguage } from '@/lib/contexts/LanguageContext';
+import { useToast } from '@/lib/contexts/ToastContext';
 import { getServices, type Service } from '@/lib/api/services';
 import { getFacilityServiceIcon } from '@/lib/icons/facilityServiceIcons';
 import {
@@ -122,6 +123,7 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
   useBodyScrollLock(isOpen);
   useEscapeKey(onClose, isOpen);
 
+  const toast = useToast();
   const { getLocalized } = useLanguage();
   const isEdit = Boolean(editData);
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -131,7 +133,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
   const [langTab, setLangTab] = useState<Lang>('en');
 
   useEffect(() => {
@@ -157,7 +158,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
       setExistingImages([]);
       setImageFiles([]);
       setImagePreviews([]);
-      setError('');
       setLangTab('en');
       return;
     }
@@ -170,7 +170,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
 
     let mounted = true;
     setIsLoading(true);
-    setError('');
 
     Promise.all([
       getUnitOutsideById(editData.id, 'en'),
@@ -220,7 +219,7 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
         });
         setExistingImages(enData.images ?? []);
       })
-      .catch(() => setError('Failed to load unit data.'))
+      .catch(() => toast.error('Failed to load unit data.'))
       .finally(() => {
         if (mounted) setIsLoading(false);
       });
@@ -228,7 +227,7 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
     return () => {
       mounted = false;
     };
-  }, [isOpen, isEdit, editData]);
+  }, [isOpen, isEdit, editData, toast]);
 
   const selectedServices = useMemo(() => {
     return services.filter((service) => form.serviceIds.includes(service.id));
@@ -236,7 +235,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
 
   const updateField = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
-    setError('');
   };
 
   const updateLangField = (field: 'name' | 'description', lang: Lang, value: string) => {
@@ -244,7 +242,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
       ...current,
       [field]: { ...current[field], [lang]: value },
     }));
-    setError('');
   };
 
   const updatePrice = (currency: string, value: string) => {
@@ -253,7 +250,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
       ...current,
       prices: current.prices.map((price) => price.currency === currency ? { ...price, price: numericValue } : price),
     }));
-    setError('');
   };
 
   const updatePlan = (index: number, key: keyof PlanDraft, value: string | number) => {
@@ -285,7 +281,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
         return { ...plan, [key]: value };
       }),
     }));
-    setError('');
   };
 
   const toggleService = (serviceId: number) => {
@@ -295,7 +290,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
         ? current.serviceIds.filter((id) => id !== serviceId)
         : [...current.serviceIds, serviceId],
     }));
-    setError('');
   };
 
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -313,13 +307,13 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
     if (!editData) return;
 
     setDeletingImageId(imageId);
-    setError('');
     try {
       await deleteUnitOutsideImage(editData.id, imageId);
       setExistingImages((current) => current.filter((image) => image.id !== imageId));
+      toast.success('Image deleted successfully.');
       onSuccess();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete image.');
+      toast.error(err instanceof Error ? err.message : 'Failed to delete image.');
     } finally {
       setDeletingImageId(null);
     }
@@ -349,7 +343,7 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
   const handleSubmit = async () => {
     const validationError = validate();
     if (validationError) {
-      setError(validationError);
+      toast.error(validationError);
       return;
     }
 
@@ -397,7 +391,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
     };
 
     setIsLoading(true);
-    setError('');
     try {
       if (isEdit && editData) {
         await updateUnitOutside(editData.id, { ...payload, id: editData.id });
@@ -410,10 +403,11 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
           await addUnitOutsideImages(Number(newId), imageFiles);
         }
       }
+      toast.success(isEdit ? 'Unit updated successfully!' : 'Unit created successfully!');
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Something went wrong.');
+      toast.error(err instanceof Error ? err.message : 'Something went wrong.');
     } finally {
       setIsLoading(false);
     }
@@ -800,12 +794,6 @@ export default function AddUnitOutsideModal({ isOpen, onClose, onSuccess, editDa
                   </div>
                 )}
               </section>
-
-              {error && (
-                <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[14px] font-semibold text-red-600">
-                  {error}
-                </div>
-              )}
             </div>
           )}
         </div>

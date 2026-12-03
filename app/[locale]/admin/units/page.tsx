@@ -8,8 +8,10 @@ import UnitOutsideDetailsModal from '@/components/admin/UnitOutsideDetailsModal'
 import MarkUnitOutsideSoldModal from '@/components/admin/MarkUnitOutsideSoldModal';
 import { getUnitOutsideDisplayPrice, getUnitOutsides, UnitOutside } from '@/lib/api/unitOutsides';
 import { useLanguage } from '@/lib/contexts/LanguageContext';
+import { useToast } from '@/lib/contexts/ToastContext';
 
 export default function UnitsPage() {
+  const toast = useToast();
   const { getLocalized } = useLanguage();
   // ── Resale Units state ──
   const [outsideUnits, setOutsideUnits] = useState<UnitOutside[]>([]);
@@ -19,7 +21,6 @@ export default function UnitsPage() {
   const [outsidePage, setOutsidePage] = useState(1);
   const [outsideTotalPages, setOutsideTotalPages] = useState(1);
   const [outsideTotalCount, setOutsideTotalCount] = useState(0);
-  const [outsideNotification, setOutsideNotification] = useState<{ type: 'success' | 'error', message: string } | null>(null);
   
   // Resale modals
   const [isAddOutsideOpen, setIsAddOutsideOpen] = useState(false);
@@ -71,13 +72,6 @@ export default function UnitsPage() {
 
       {/* ── RESALE TAB ── */}
       <>
-          {outsideNotification && (
-            <div className={`mb-6 p-4 rounded-xl flex items-center gap-3 shadow-sm border ${
-              outsideNotification.type === 'success' ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'
-            }`}>
-              <span className="font-medium text-[15px]">{outsideNotification.message}</span>
-            </div>
-          )}
           {/* Search */}
           <div className="relative max-w-full mb-8">
             <div className="absolute left-8 top-1/2 -translate-y-1/2">
@@ -211,13 +205,20 @@ export default function UnitsPage() {
       <AddUnitOutsideModal
         isOpen={isAddOutsideOpen}
         onClose={() => { setIsAddOutsideOpen(false); setEditingOutside(null); }}
-        onSuccess={() => { fetchOutsideUnits(outsidePage); setOutsideNotification({ type: 'success', message: isAddOutsideOpen && !editingOutside ? 'Resale unit created!' : 'Resale unit updated!' }); setTimeout(() => setOutsideNotification(null), 3000); }}
+        onSuccess={() => { 
+          fetchOutsideUnits(outsidePage); 
+          toast.success(isAddOutsideOpen && !editingOutside ? 'Resale unit created!' : 'Resale unit updated!');
+        }}
         editData={editingOutside}
       />
       <DeleteUnitOutsideModal
         isOpen={deletingOutside !== null}
         onClose={() => setDeletingOutside(null)}
-        onSuccess={() => { fetchOutsideUnits(outsidePage); setDeletingOutside(null); setOutsideNotification({ type: 'success', message: 'Resale unit deleted.' }); setTimeout(() => setOutsideNotification(null), 3000); }}
+        onSuccess={() => { 
+          fetchOutsideUnits(outsidePage); 
+          setDeletingOutside(null); 
+          toast.success('Resale unit deleted.');
+        }}
         unitId={deletingOutside?.id ?? null}
         unitName={deletingOutside ? getLocalized(deletingOutside.name) : undefined}
       />
@@ -232,7 +233,11 @@ export default function UnitsPage() {
         isOpen={markSoldOutside !== null}
         unit={markSoldOutside}
         onClose={() => setMarkSoldOutside(null)}
-        onSuccess={() => { fetchOutsideUnits(outsidePage); setMarkSoldOutside(null); setOutsideNotification({ type: 'success', message: 'Resale unit marked as sold.' }); setTimeout(() => setOutsideNotification(null), 3000); }}
+        onSuccess={() => { 
+          fetchOutsideUnits(outsidePage); 
+          setMarkSoldOutside(null); 
+          toast.success('Resale unit marked as sold.');
+        }}
       />
     </div>
   );

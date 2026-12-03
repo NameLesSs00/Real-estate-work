@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useToast } from '@/lib/contexts/ToastContext';
 import Image from 'next/image';
 import { deleteUnitOutside } from '@/lib/api/unitOutsides';
 
@@ -23,22 +24,22 @@ export default function DeleteUnitOutsideModal({
 }: DeleteUnitOutsideModalProps) {
   useBodyScrollLock(isOpen);
   useEscapeKey(onClose, isOpen);
+  const toast = useToast();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
   const handleConfirm = async () => {
     if (!unitId) return;
     setIsLoading(true);
-    setError('');
     try {
       await deleteUnitOutside(unitId);
+      toast.success('Resale unit deleted successfully!');
       onSuccess();
       onClose();
     } catch (err) {
       console.error('[DeleteUnitOutsideModal]', err);
-      setError('Failed to delete unit. Please try again.');
+      toast.error('Failed to delete unit. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +75,6 @@ export default function DeleteUnitOutsideModal({
             <span className="font-bold text-brand-primary">{unitName || 'this unit'}</span>?{' '}
             This action cannot be undone.
           </p>
-          {error && <p className="text-red-500 text-sm">{error}</p>}
           <div className="flex gap-4">
             <button
               onClick={onClose}

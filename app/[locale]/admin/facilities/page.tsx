@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, X, Edit2, Trash2, Loader2, 
-  Search, CheckCircle2, Languages 
+  Search, Languages 
 } from 'lucide-react';
 import { getFacilities, getFacilityById, createFacility, updateFacility, deleteFacility, Facility } from '@/lib/api/facilities';
 import ConfirmDialog from '@/components/admin/ConfirmDialog';

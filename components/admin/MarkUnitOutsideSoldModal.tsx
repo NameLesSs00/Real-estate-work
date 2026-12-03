@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
+import { useToast } from '@/lib/contexts/ToastContext';
 import { markUnitOutsideSold, UnitOutside } from '@/lib/api/unitOutsides';
 import { useLanguage } from '@/lib/contexts/LanguageContext';
 
@@ -19,14 +20,13 @@ export default function MarkUnitOutsideSoldModal({
   onSuccess,
 }: MarkUnitOutsideSoldModalProps) {
   useEscapeKey(onClose, isOpen);
+  const toast = useToast();
   const { getLocalized } = useLanguage();
   const [selectedPlanId, setSelectedPlanId] = useState<number | ''>('');
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
-      setError('');
       setIsLoading(false);
       // Pre-select the first active plan if available
       const firstPlan = unit?.paymentPlans?.[0];
@@ -37,17 +37,17 @@ export default function MarkUnitOutsideSoldModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!unit || selectedPlanId === '') {
-      setError('Please select a payment plan.');
+      toast.warning('Please select a payment plan.');
       return;
     }
     setIsLoading(true);
-    setError('');
     try {
       await markUnitOutsideSold(unit.id, Number(selectedPlanId));
+      toast.success('Unit marked as sold successfully.');
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to mark unit as sold.');
+      toast.error(err instanceof Error ? err.message : 'Failed to mark unit as sold.');
     } finally {
       setIsLoading(false);
     }
@@ -112,12 +112,6 @@ export default function MarkUnitOutsideSoldModal({
               </select>
             )}
           </div>
-
-          {error && (
-            <div className="bg-red-50 border border-red-100 text-red-600 text-[13px] font-medium px-4 py-3 rounded-xl">
-              {error}
-            </div>
-          )}
 
           {/* Actions */}
           <div className="flex gap-3 pt-2">

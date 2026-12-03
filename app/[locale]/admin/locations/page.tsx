@@ -92,11 +92,11 @@ export default function LocationsPage() {
       setTotalCount(data.totalCount || 0);
       setPage(data.pageNumber || nextPage);
     } catch {
-      notify('error', 'Failed to load locations.');
+      toast.error('Failed to load locations.');
     } finally {
       setLoading(false);
     }
-  }, [featureFilter]);
+  }, [featureFilter, toast]);
 
   useEffect(() => {
     fetchLocationsList(page);
@@ -113,9 +113,7 @@ export default function LocationsPage() {
     )));
   }, [locations, searchQuery]);
 
-  const notify = (type: 'success' | 'error', message: string) => {
-    setNotification({ type, message, isVisible: true });
-  };
+
 
   const resetForm = () => {
     if (formData.locationImagePreview) URL.revokeObjectURL(formData.locationImagePreview);
@@ -162,7 +160,7 @@ export default function LocationsPage() {
       setShowModal(true);
     } catch (error) {
       console.error('[LocationsPage] Failed to fetch location details:', error);
-      notify('error', 'Failed to load location details.');
+      toast.error('Failed to load location details.');
     } finally {
       setIsFetchingDetails(null);
     }
@@ -228,17 +226,17 @@ export default function LocationsPage() {
 
       if (isEditing && currentId) {
         await updateLocation({ id: currentId, ...payload } as UpdateLocationPayload);
-        notify('success', 'Location updated successfully.');
+        toast.success('Location updated successfully.');
       } else {
         await createLocation(payload);
-        notify('success', 'Location created successfully.');
+        toast.success('Location created successfully.');
       }
 
       closeModal();
       fetchLocationsList(page);
     } catch (error) {
       console.error('[LocationsPage] Submit failed:', error);
-      notify('error', `Failed to ${isEditing ? 'update' : 'create'} location.`);
+      toast.error(`Failed to ${isEditing ? 'update' : 'create'} location.`);
     } finally {
       setIsSubmitting(false);
     }
@@ -249,11 +247,11 @@ export default function LocationsPage() {
     setIsDeleting(true);
     try {
       await deleteLocation(deleteId);
-      notify('success', 'Location deleted successfully.');
+      toast.success('Location deleted successfully.');
       fetchLocationsList(page);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to delete location.';
-      notify('error', message);
+      toast.error(message);
     } finally {
       setIsDeleting(false);
       setDeleteId(null);
@@ -582,13 +580,6 @@ export default function LocationsPage() {
           onConfirm={confirmDelete}
           onCancel={() => setDeleteId(null)}
           isLoading={isDeleting}
-        />
-
-        <Toast
-          isVisible={notification.isVisible}
-          message={notification.message}
-          type={notification.type}
-          onClose={() => setNotification({ ...notification, isVisible: false })}
         />
       </div>
     </div>

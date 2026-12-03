@@ -777,7 +777,14 @@ export default function AddProjectModal({ isOpen, onClose, onSuccess, editData }
                         <button
                           key={option.value}
                           type="button"
-                          onClick={() => setForm((prev) => ({ ...prev, furnitureType: option.value }))}
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              furnitureType: option.value,
+                              // Auto-disable furniture if selecting "Needs Finishing"
+                              isFurniture: option.value === 0 ? false : prev.isFurniture,
+                            }));
+                          }}
                           className={`rounded-lg px-3 py-2.5 text-[13px] font-bold transition ${
                             form.furnitureType === option.value ? 'bg-brand-primary text-white shadow-sm' : 'text-brand-primary hover:bg-white'
                           }`}
@@ -790,9 +797,19 @@ export default function AddProjectModal({ isOpen, onClose, onSuccess, editData }
 
                   <button
                     type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, isFurniture: !prev.isFurniture }))}
+                    onClick={() => {
+                      // Only allow toggle if NOT "Needs Finishing" (value 0)
+                      if (form.furnitureType !== 0) {
+                        setForm((prev) => ({ ...prev, isFurniture: !prev.isFurniture }));
+                      }
+                    }}
+                    disabled={form.furnitureType === 0}
                     className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-[14px] font-bold transition ${
-                      form.isFurniture ? 'border-brand-primary bg-brand-primary text-white' : 'border-gray-200 bg-gray-50 text-brand-primary'
+                      form.furnitureType === 0
+                        ? 'cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 opacity-60'
+                        : form.isFurniture
+                        ? 'border-brand-primary bg-brand-primary text-white'
+                        : 'border-gray-200 bg-gray-50 text-brand-primary hover:bg-gray-100'
                     }`}
                   >
                     <span className="flex items-center gap-2"><Sofa size={17} /> Furniture Included</span>
@@ -800,6 +817,20 @@ export default function AddProjectModal({ isOpen, onClose, onSuccess, editData }
                       <span className={`block h-4 w-4 rounded-full bg-white shadow transition-transform ${form.isFurniture ? 'translate-x-5' : ''}`} />
                     </span>
                   </button>
+                  
+                  {/* Validation Message */}
+                  {form.furnitureType === 0 && (
+                    <div className="flex items-start gap-2 rounded-lg bg-blue-50 border border-blue-200 px-3 py-2.5">
+                      <svg className="mt-0.5 shrink-0 text-blue-600" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      </svg>
+                      <p className="text-[12px] font-medium text-blue-800 leading-relaxed">
+                        Furniture can only be included with <span className="font-bold">Semi Finished</span> or <span className="font-bold">Fully Finished</span> status.
+                      </p>
+                    </div>
+                  )}
 
                   <button
                     type="button"
